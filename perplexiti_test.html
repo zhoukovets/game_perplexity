@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Make sentences out of the words</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        html, body { height: 100%; font-family: 'Poppins', sans-serif; }
+        
+        body {
+            background-image: url('https://i.pinimg.com/1200x/5b/70/c8/5b70c832b1d8fa7bf8f27103cf6a3650.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+            padding: 10px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.1);
+            z-index: -1;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            animation: slideIn 0.8s ease-out;
+            position: relative;
+            z-index: 1;
+            background: transparent;
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        
+        @keyframes slideIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        
+        h1 {
+            font-size: clamp(1.6rem, 4vw, 2.4rem);
+            font-weight: 700;
+            text-align: center;
+            color: #000;
+            margin: 0 auto 20px auto;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            background: transparent;
+            width: fit-content;
+            max-width: 900px;
+        }
+        
+        .progress {
+            text-align: center;
+            margin: 0 auto 20px auto;
+            color: #333;
+            font-size: 1.1rem;
+            background: transparent;
+            width: 100%;
+            max-width: 900px;
+            display: block;
+        }
+        
+        .game-area { display: flex; flex-direction: column; align-items: center; gap: 20px; margin-bottom: 25px; }
+        
+        .source-area {
+            background: rgba(255,255,255,0.9) !important;
+            padding: 20px;
+            border-radius: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 900px;
+            border: 3px dashed #000;
+            position: relative;
+            overflow: visible;
+        }
+        
+        .drop-area {
+            background: rgba(255,255,255,0.9) !important;
+            padding: 20px;
+            border-radius: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 900px;
+            border: 3px dashed #000;
+            position: relative;
+            transition: all 0.4s ease;
+            overflow: visible;
+            min-height: 120px;
+        }
+        
+        .drop-area.dragover {
+            border-color: #333;
+            transform: scale(1.02);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        
+        .drop-area:empty::before {
+            content: "Перетащи сюда слова";
+            color: #666;
+            font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+            font-weight: 500;
+            position: absolute;
+            left: 50%; top: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255,255,255,0.9);
+            padding: 12px 24px;
+            border-radius: 15px;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .word {
+            display: inline-block;
+            width: 115px; height: 60px;
+            margin: 8px 6px;
+            padding: 15px 8px;
+            text-align: center;
+            border-radius: 18px;
+            cursor: grab;
+            font-weight: 600;
+            color: #2d3436;
+            border: 3px solid #000;
+            background: linear-gradient(145deg, #fff, #f7f9ff);
+            transition: all 0.3s ease;
+            user-select: none;
+            font-size: 14px;
+            box-shadow: 0 8px 25px rgba(158,158,158,0.4);
+        }
+        
+        .word:hover { 
+            transform: translateY(-8px) scale(1.05);
+            box-shadow: 0 20px 40px rgba(117,117,117,0.6);
+            border-color: #333;
+        }
+        
+        .word:active { transform: scale(0.98); }
+        .word.dragged { opacity: 0.2; transform: scale(0.9); }
+        .word.removed { display: none !important; }
+        
+        .drop-list {
+            display: flex; align-items: center; gap: 12px;
+            flex-wrap: nowrap; overflow-x: auto;
+            padding: 10px 0; min-height: 80px; width: 100%;
+        }
+        
+        .drop-list::-webkit-scrollbar { height: 6px; }
+        .drop-list::-webkit-scrollbar-track { 
+            background: rgba(255,255,255,0.1); border-radius: 10px;
+        }
+        .drop-list::-webkit-scrollbar-thumb { 
+            background: rgba(0,0,0,0.3); border-radius: 10px;
+        }
+        
+        .sentence-word {
+            width: 115px; height: 60px;
+            padding: 15px 10px;
+            text-align: center;
+            border-radius: 20px;
+            font-weight: 600;
+            color: #2d3436;
+            border: 3px solid #00b894;
+            background: linear-gradient(145deg, #00cec9, #55efc4);
+            cursor: grab;
+            user-select: none;
+            transition: all 0.4s ease;
+            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px;
+        }
+        
+        .sentence-word:hover { 
+            transform: translateY(-5px) scale(1.03);
+            border-color: #00a085;
+        }
+        
+        .sentence-word.dragging { 
+            opacity: 0.8; 
+            transform: rotate(8deg) scale(1.1);
+        }
+        
+        .sentence-word.drag-over { 
+            border-color: #fdcb6e;
+            background: linear-gradient(145deg, #ffeaa7, #fdcb6e);
+            transform: translateY(-3px) scale(1.04);
+        }
+        
+        .controls {
+            text-align: center;
+            margin: 25px 0;
+            display: flex; gap: 15px;
+            justify-content: center; flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 25px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            font-family: inherit;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        
+        #check { 
+            background: linear-gradient(145deg, #00b894, #00a085);
+            color: white;
+        }
+        #check:hover { 
+            background: linear-gradient(145deg, #00a085, #009975);
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(0,184,148,0.5);
+        }
+        
+        #reset, #next { 
+            background: linear-gradient(145deg, #9e9e9e, #757575);
+            color: white;
+        }
+        #reset:hover, #next:hover { 
+            background: linear-gradient(145deg, #bdbdbd, #9e9e9e);
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(117,117,117,0.5);
+        }
+        
+        #result {
+            text-align: center;
+            font-size: clamp(1rem, 2.5vw, 1.4rem);
+            font-weight: 600;
+            margin-top: 15px;
+            padding: 15px 25px;
+            border-radius: 20px;
+            animation: bounceIn 0.6s ease-out;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+            background: transparent;
+            backdrop-filter: blur(10px);
+        }
+        
+        @keyframes bounceIn {
+            0% { opacity: 0; transform: scale(0.8); }
+            50% { transform: scale(1.05); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        
+        .correct { 
+            background: linear-gradient(145deg, #00b894, #00a085) !important;
+            color: white !important;
+            box-shadow: 0 15px 40px rgba(0,184,148,0.5) !important;
+            border: 2px solid rgba(255,255,255,0.4) !important;
+        }
+        
+        .incorrect { 
+            background: linear-gradient(145deg, #e74c3c, #c0392b) !important;
+            color: white !important;
+            box-shadow: 0 15px 40px rgba(231,76,60,0.5) !important;
+            border: 2px solid rgba(255,255,255,0.4) !important;
+        }
+        
+        @media (max-width: 768px) {
+            .word, .sentence-word { 
+                width: 95px; height: 50px; 
+                padding: 12px 8px; font-size: 13px;
+            }
+            .drop-area { min-height: 100px; }
+            .controls { flex-direction: column; align-items: center; gap: 12px; }
+            button { min-width: 200px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Make sentences out of the words</h1>
+        
+        <div class="progress" id="progress">
+            Level <span id="currentLevel">1</span> из <span id="totalLevels">10</span>
+        </div>
+        
+        <div class="game-area">
+            <div id="source" class="source-area"></div>
+            <div id="drop" class="drop-area">
+                <div class="drop-list" id="dropList"></div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="check">CHECK</button>
+            <button id="reset">RESET</button>
+            <button id="next" style="display: none;">NEXT</button>
+        </div>
+        <div id="result"></div>
+    </div>
+
+    <!-- ✅ АУДИО ЭЛЕМЕНТЫ -->
+    <audio id="correctSound" preload="auto">
+        <source src="https://zhoukovets.ru/audio/dzyn.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="errorSound" preload="auto">
+        <source src="https://zhoukovets.ru/audio/error.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const levels = [
+            {words: ['я','люблю','играть','на','пианино','!'], correctOrder: ['я','люблю','играть','на','пианино','!']},
+            {words: ['кот','спит','на','диване','.'], correctOrder: ['кот','спит','на','диване','.']},
+            {words: ['дети','бегают','во','дворе','!'], correctOrder: ['дети','бегают','во','дворе','!']},
+            {words: ['солнце','светит','ярко',','], correctOrder: ['солнце','светит','ярко',',']},
+            {words: ['мама','готовит','ужин','вкусно','.'], correctOrder: ['мама','готовит','ужин','вкусно','.']},
+            {words: ['птицы','поют','красиво','утром','!'], correctOrder: ['птицы','поют','красиво','утром','!']},
+            {words: ['собака','лает','громко','ночью','.'], correctOrder: ['собака','лает','громко','ночью','.']},
+            {words: ['дождь','идет','сильно','сегодня',','], correctOrder: ['дождь','идет','сильно','сегодня',',']},
+            {words: ['дедушка','читает','книгу','вечером','.'], correctOrder: ['дедушка','читает','книгу','вечером','.']},
+            {words: ['бабушка','печет','пирожки','вкусно','!'], correctOrder: ['бабушка','печет','пирожки','вкусно','!']}
+        ];
+
+        let currentLevel = 0;
+        const els = {
+            source: document.getElementById('source'),
+            drop: document.getElementById('drop'),
+            dropList: document.getElementById('dropList'),
+            result: document.getElementById('result'),
+            check: document.getElementById('check'),
+            reset: document.getElementById('reset'),
+            next: document.getElementById('next'),
+            level: document.getElementById('currentLevel'),
+            total: document.getElementById('totalLevels')
+        };
+        
+        // ✅ АУДИО ОБЪЕКТЫ
+        const correctSound = document.getElementById('correctSound');
+        const errorSound = document.getElementById('errorSound');
+        
+        const usedWords = new Set();
+        let draggedWord = null;
+
+        els.total.textContent = levels.length;
+
+        function playSound(sound) {
+            sound.currentTime = 0;
+            sound.volume = 0.7;
+            sound.play().catch(e => console.log('Звук заблокирован'));
+        }
+
+        function initGame() {
+            els.result.textContent = ''; els.result.className = '';
+            usedWords.clear(); els.dropList.innerHTML = ''; els.next.style.display = 'none';
+            els.source.innerHTML = '';
+
+            const level = levels[currentLevel];
+            const shuffled = [...level.words].sort(() => Math.random() - 0.5);
+            
+            els.source.innerHTML = shuffled.map(w => 
+                `<span class="word" data-word="${w}" draggable="true">${w}</span>`
+            ).join('');
+
+            document.querySelectorAll('.word').forEach(word => {
+                word.addEventListener('dragstart', dragStartSource);
+                word.addEventListener('dragend', dragEndSource);
+            });
+
+            ['dragover','dragenter','dragleave','drop'].forEach(ev => {
+                els.drop.addEventListener(ev, handleDrop);
+            });
+            
+            els.level.textContent = currentLevel + 1;
+        }
+
+        function dragStartSource(e) {
+            e.target.classList.add('dragged');
+            e.dataTransfer.setData('text', e.target.dataset.word);
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function dragEndSource(e) {
+            e.target.classList.remove('dragged');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            if (e.type === 'dragenter') els.drop.classList.add('dragover');
+            if (e.type === 'dragleave' && !els.drop.contains(e.relatedTarget)) 
+                els.drop.classList.remove('dragover');
+            if (e.type === 'dragover') return;
+            
+            if (e.type === 'drop') {
+                els.drop.classList.remove('dragover');
+                const wordText = e.dataTransfer.getData('text');
+                if (usedWords.has(wordText)) return;
+
+                const originalWord = document.querySelector(`.word[data-word="${wordText}"]`);
+                if (originalWord) {
+                    originalWord.classList.add('removed');
+                    originalWord.remove();
+                }
+
+                const newWord = document.createElement('span');
+                newWord.className = 'sentence-word';
+                newWord.draggable = true;
+                newWord.dataset.word = wordText;
+                newWord.textContent = wordText;
+                newWord.addEventListener('dragstart', dragStartSentence);
+                newWord.addEventListener('dragend', dragEndSentence);
+                addReorderHandlers(newWord);
+                els.dropList.appendChild(newWord);
+                usedWords.add(wordText);
+            }
+        }
+
+        function dragStartSentence(e) {
+            draggedWord = e.target;
+            e.target.classList.add('dragging');
+            e.dataTransfer.setData('text', e.target.dataset.word);
+        }
+
+        function dragEndSentence(e) {
+            if (draggedWord) {
+                draggedWord.classList.remove('dragging');
+                document.querySelectorAll('.sentence-word').forEach(w => {
+                    w.style.opacity = '1';
+                    w.classList.remove('drag-over');
+                });
+                draggedWord = null;
+            }
+        }
+
+        function addReorderHandlers(word) {
+            word.addEventListener('dragenter', e => {
+                if (draggedWord && e.target.classList.contains('sentence-word')) {
+                    e.target.classList.add('drag-over');
+                }
+            });
+            word.addEventListener('dragleave', e => {
+                if (e.target.classList.contains('sentence-word')) {
+                    e.target.classList.remove('drag-over');
+                }
+            });
+            word.addEventListener('dragover', e => e.preventDefault());
+            word.addEventListener('drop', reorderWords);
+        }
+
+        function reorderWords(e) {
+            e.preventDefault();
+            if (draggedWord && draggedWord !== e.target) {
+                const parent = els.dropList;
+                const draggedIdx = Array.from(parent.children).indexOf(draggedWord);
+                const targetIdx = Array.from(parent.children).indexOf(e.target);
+                if (targetIdx < draggedIdx) {
+                    parent.insertBefore(draggedWord, e.target);
+                } else {
+                    parent.insertBefore(draggedWord, e.target.nextSibling);
+                }
+            }
+            document.querySelectorAll('.sentence-word').forEach(w => w.classList.remove('drag-over'));
+        }
+
+        // ✅ ОБНОВЛЕННАЯ ФУНКЦИЯ ПРОВЕРКИ С ЗВУКАМИ
+        els.check.addEventListener('click', () => {
+            const words = Array.from(els.dropList.querySelectorAll('.sentence-word'))
+                .map(w => w.dataset.word);
+            const level = levels[currentLevel];
+
+            if (words.length !== level.words.length) {
+                els.result.textContent = `All ${level.words.length} words!`;
+                els.result.className = 'incorrect';
+                playSound(errorSound); // ✅ Звук ошибки
+                return;
+            }
+
+            const isCorrect = words.every((word, i) => word === level.correctOrder[i]);
+            if (isCorrect) {
+                els.result.innerHTML = '<strong>Correct!</strong>';
+                els.result.className = 'correct';
+                els.next.style.display = currentLevel < levels.length - 1 ? 'inline-flex' : 'none';
+                playSound(correctSound); // ✅ Звук успеха!
+            } else {
+                els.result.textContent = 'Incorrect!';
+                els.result.className = 'incorrect';
+                playSound(errorSound); // ✅ Звук ошибки
+            }
+        });
+
+        els.reset.addEventListener('click', initGame);
+        els.next.addEventListener('click', () => {
+            currentLevel++;
+            initGame();
+        });
+
+        initGame();
+    </script>
+</body>
+</html>
